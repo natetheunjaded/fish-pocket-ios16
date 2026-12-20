@@ -139,6 +139,7 @@ struct OpenMiniAppIntent: AppIntent {
 /// The 我的应用 widget's settings: which apps it shows.
 /// iOS 16 构建（SDK 16）没有 WidgetConfigurationIntent，这一块只在 SDK 17+ 编。
 #if !DSH_SDK16
+@available(iOS 18.0, *)
 struct MiniAppsWidgetIntent: WidgetConfigurationIntent {
     static var title: LocalizedStringResource = "Mini Apps"
     static var description = IntentDescription("选择小组件里放哪些 Mini App。")

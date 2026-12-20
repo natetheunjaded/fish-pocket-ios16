@@ -3,6 +3,7 @@ import WidgetKit
 
 /// 我的应用 on the home screen: the apps the user picked (the newest ones until they pick),
 /// each one tap away. Opening one needs no engine.
+@available(iOS 18.0, *)
 struct MiniAppsWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: MiniAppCatalog.widgetKind, intent: MiniAppsWidgetIntent.self, provider: MiniAppsProvider()) { entry in
@@ -19,6 +20,7 @@ struct MiniAppsEntry: TimelineEntry {
     let apps: [MiniAppSummary]
 }
 
+@available(iOS 18.0, *)
 struct MiniAppsProvider: AppIntentTimelineProvider {
     func placeholder(in context: Context) -> MiniAppsEntry {
         MiniAppsEntry(date: .now, apps: [MiniAppSummary(id: "demo", name: String(localized: "记账本"), icon: "💰", color: "#FF9500")])

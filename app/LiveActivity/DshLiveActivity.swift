@@ -10,9 +10,9 @@ struct DshWidgets: WidgetBundle {
         CallLiveActivity()
         SessionsWidget()
         NewConversationWidget()
-        MiniAppsWidget()
         WebWidget()
         if #available(iOS 18.0, *) {
+            MiniAppsWidget()
             NewConversationControl()
             MiniAppControl()
             BotControl()
