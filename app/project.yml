@@ -109,6 +109,7 @@ targetTemplates:
         excludes:
           - "MiniApps/MiniAppExamples/**"
           - "KuroWorkshopRenderer/**"
+          - "AppShortcuts.xcstrings"
       - path: DshIOS/KuroWorkshopRenderer
         type: folder
         buildPhase: resources
