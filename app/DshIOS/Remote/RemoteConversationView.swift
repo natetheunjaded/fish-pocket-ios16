@@ -79,6 +79,48 @@ struct RemoteConversationView: View {
     /// 时间线本体。拆成单独的函数是因为整条修饰符链超出了 Swift 5.10 类型检查
     /// 的时间上限（Xcode 16 的编译器能过，这里的不能），分段后每段都轻松通过。
     private func timeline(_ model: RemoteSessionModel) -> some View {
+        let readKey = "\(model.meta?.unread == true)-\(scenePhase == .active)"
+        return timelineBase(model)
+            // Read once it is on screen, and again when a turn ends while it is.
+            .onChangeCompat(of: readKey, initial: true) { _ in
+                if scenePhase == .active { app.remote.markRead(sessionId) }
+            }
+            .cardSheet(item: interactionBinding(model), isCard: \.isCard) { sheet(for: $0, model) }
+            .sheet(item: $panel) { panel in
+                Group {
+                    switch panel {
+                    case .options: RemoteOptionsSheet(model: model)
+                    case .info: RemoteInfoSheet(model: model)
+                    case .changes: RemoteChangesSheet(model: model)
+                    case .files: RemoteFilesSheet(deviceId: model.meta?.deviceId ?? "", root: model.cwd ?? "")
+                    }
+                    // These are pages to read and choose from, like 设置: the system's own lists.
+                    .environment(\.systemLists, true)
+                    .sheetNotices()
+                }
+            }
+            .alert(takeoverAsk == true ? "接管这个会话？" : "交还这个会话？", isPresented: Binding(get: { takeoverAsk != nil }, set: { if !$0 { takeoverAsk = nil } }), presenting: takeoverAsk) { enable in
+                Button(enable ? "接管" : "交还") { Task { await model.setTakeover(enable) } }
+                Button("取消", role: .cancel) {}
+            } message: { enable in
+                Text(takeoverMessage(enable, model))
+            }
+            .onChange(of: model.notice) { text in
+                guard let text else { return }
+                model.notice = nil
+                app.showToast(text, tone: .warning)
+            }
+            .alert("出错了", isPresented: Binding(get: { model.error != nil }, set: { if !$0 { model.error = nil } })) {
+                Button("好", role: .cancel) {}
+            } message: {
+                Text(model.error ?? "")
+            }
+            // Files a reply, a tool or a plan names are on the computer: links and paths open them from
+            // there, in the timeline and in the sheets over it.
+            .environment(\.fileLinkScope, FileLinkScope(sessionId: sessionId, root: model.cwd, deviceId: model.meta?.deviceId ?? ""))
+    }
+
+    private func timelineBase(_ model: RemoteSessionModel) -> some View {
         ScrollViewReader { proxy in
             ScrollView {
                 TimelineRows {
@@ -163,43 +205,6 @@ struct RemoteConversationView: View {
         .onChange(of: model.optionsRequest) { _ in panel = .options }
         // Archived from here or from another device: the main view moves on, as with a local session.
         .onChange(of: model.meta?.archived) { archived in if archived == true { selection = nil } }
-        // Read once it is on screen, and again when a turn ends while it is.
-        .onChangeCompat(of: "\(model.meta?.unread == true)-\(scenePhase == .active)", initial: true) { _ in
-            if scenePhase == .active { app.remote.markRead(sessionId) }
-        }
-        .cardSheet(item: interactionBinding(model), isCard: \.isCard) { sheet(for: $0, model) }
-        .sheet(item: $panel) { panel in
-            Group {
-                switch panel {
-                case .options: RemoteOptionsSheet(model: model)
-                case .info: RemoteInfoSheet(model: model)
-                case .changes: RemoteChangesSheet(model: model)
-                case .files: RemoteFilesSheet(deviceId: model.meta?.deviceId ?? "", root: model.cwd ?? "")
-                }
-                // These are pages to read and choose from, like 设置: the system's own lists.
-                .environment(\.systemLists, true)
-                .sheetNotices()
-            }
-        }
-            .alert(takeoverAsk == true ? "接管这个会话？" : "交还这个会话？", isPresented: Binding(get: { takeoverAsk != nil }, set: { if !$0 { takeoverAsk = nil } }), presenting: takeoverAsk) { enable in
-                Button(enable ? "接管" : "交还") { Task { await model.setTakeover(enable) } }
-                Button("取消", role: .cancel) {}
-            } message: { enable in
-                Text(takeoverMessage(enable, model))
-            }
-            .onChange(of: model.notice) { text in
-                guard let text else { return }
-                model.notice = nil
-                app.showToast(text, tone: .warning)
-            }
-            .alert("出错了", isPresented: Binding(get: { model.error != nil }, set: { if !$0 { model.error = nil } })) {
-                Button("好", role: .cancel) {}
-            } message: {
-                Text(model.error ?? "")
-            }
-            // Files a reply, a tool or a plan names are on the computer: links and paths open them from
-            // there, in the timeline and in the sheets over it.
-            .environment(\.fileLinkScope, FileLinkScope(sessionId: sessionId, root: model.cwd, deviceId: model.meta?.deviceId ?? ""))
     }
 
     private func scrollDownOverlay(show: Bool, proxy: ScrollViewProxy) -> some View {
