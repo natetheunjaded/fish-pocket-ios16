@@ -44,7 +44,7 @@ struct QuotePreview: View {
                 }
                 .contentShape(Rectangle())
                 .onTapGesture { if clipped { showAll = true } }
-                .popover(isPresented: $showAll) { whole.presentationCompactAdaptation(.popover) }
+                .popover(isPresented: $showAll) { whole.presentationCompactAdaptationCompat(.popover) }
                 .accessibilityLabel(Text("引用：\(text)"))
                 .accessibilityAddTraits(clipped ? .isButton : [])
         }

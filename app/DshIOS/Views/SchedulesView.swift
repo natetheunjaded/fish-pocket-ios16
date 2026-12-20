@@ -261,7 +261,7 @@ struct ScheduleDetailView: View {
     let openSession: (String) -> Void
     let delete: (JSON) async -> Bool
 
-    @StateObject private var tab = Tab.rule
+    @State private var tab = Tab.rule
     /// The last record seen in the catalog, kept while it is being deleted or saved.
     @State private var retained: JSON?
     @State private var stored: RuleValues?
@@ -909,7 +909,7 @@ struct EngineWebView: UIViewRepresentable {
         configuration.userContentController.addUserScript(Self.clearPageCanvas)
         configuration.userContentController.add(context.coordinator, name: Self.pagePainted)
         let view = WKWebView(frame: .zero, configuration: configuration)
-        view.isInspectable = true
+        if #available(iOS 16.4, *) { view.isInspectable = true }
         // The page paints its own surface. Before it does, the web view must not lay a white sheet
         // over the app: it stays clear, and what shows through is the app's own background. Once
         // the page paints its own background it is opaque again: only an opaque web view has WebKit

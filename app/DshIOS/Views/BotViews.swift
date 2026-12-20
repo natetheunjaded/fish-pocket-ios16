@@ -362,7 +362,7 @@ struct BotHomeView: View {
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .tabEdgesSoftened()
-        .searchable(text: $query, isPresented: $searchActive, placement: .navigationBarDrawer(displayMode: .automatic), prompt: "搜索 Bot、群聊和聊天记录")
+        .searchableCompat(text: $query, isPresented: $searchActive, placement: .navigationBarDrawer(displayMode: .automatic), prompt: "搜索 Bot、群聊和聊天记录")
         .textInputAutocapitalization(.never)
         .autocorrectionDisabled()
     }

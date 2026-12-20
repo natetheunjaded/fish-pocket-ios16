@@ -586,6 +586,7 @@ final class VoiceCall: ObservableObject {
 
     @Published private var activity: Activity<CallActivityAttributes>?
     @Published private var shownState: CallActivityAttributes.ContentState?
+    private var waitingToken: AnyCancellable?
 
     /// The call on the lock screen and in the Dynamic Island, with 静音 and 结束 that reach it here.
     private func startActivity() {
@@ -595,11 +596,21 @@ final class VoiceCall: ObservableObject {
         guard ActivityAuthorizationInfo().areActivitiesEnabled, let state = activityState else { return }
         // One left from a call the app did not get to end (it was closed mid-call).
         for stale in Activity<CallActivityAttributes>.activities {
-            Task { await stale.end(nil, dismissalPolicy: .immediate) }
+            Task {
+                if #available(iOS 16.2, *) {
+                    await stale.end(nil, dismissalPolicy: .immediate)
+                } else {
+                    await stale.end(dismissalPolicy: .immediate)
+                }
+            }
         }
         do {
             let attributes = CallActivityAttributes(title: title, avatar: drawAvatar())
-            activity = try Activity.request(attributes: attributes, content: ActivityContent(state: state, staleDate: nil))
+            if #available(iOS 16.2, *) {
+                activity = try Activity.request(attributes: attributes, content: ActivityContent(state: state, staleDate: nil))
+            } else {
+                activity = try Activity.request(attributes: attributes, contentState: state, pushType: nil)
+            }
             shownState = state
         } catch {
             log("live activity not started: \(error.localizedDescription)")
@@ -645,7 +656,13 @@ final class VoiceCall: ObservableObject {
     private func updateActivity() {
         guard let activity, let state = activityState, state != shownState else { return }
         shownState = state
-        Task { await activity.update(ActivityContent(state: state, staleDate: nil)) }
+        Task {
+            if #available(iOS 16.2, *) {
+                await activity.update(ActivityContent(state: state, staleDate: nil))
+            } else {
+                await activity.update(using: state)
+            }
+        }
     }
 
     private func endActivity() {
@@ -653,7 +670,13 @@ final class VoiceCall: ObservableObject {
         CallActivityBridge.onHangUp = nil
         guard let activity else { return }
         self.activity = nil
-        Task { await activity.end(nil, dismissalPolicy: .immediate) }
+        Task {
+            if #available(iOS 16.2, *) {
+                await activity.end(nil, dismissalPolicy: .immediate)
+            } else {
+                await activity.end(dismissalPolicy: .immediate)
+            }
+        }
     }
 
     /// Something to approve or answer comes and goes in the conversation, not in the call.

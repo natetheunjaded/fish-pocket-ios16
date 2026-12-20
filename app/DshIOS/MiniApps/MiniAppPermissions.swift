@@ -62,7 +62,7 @@ enum MiniAppPermission: String, CaseIterable, Identifiable {
         case .location: [.denied, .restricted].contains(CLLocationManager().authorizationStatus)
         case .calendar: [.denied, .restricted].contains(EKEventStore.authorizationStatus(for: .event))
         case .camera: [.denied, .restricted].contains(AVCaptureDevice.authorizationStatus(for: .video))
-        case .microphone: AVAudioApplication.shared.recordPermission == .denied
+        case .microphone: CompatAudioPermission.recordPermission == .denied
         case .photos: [.denied, .restricted].contains(PHPhotoLibrary.authorizationStatus(for: .addOnly))
         case .music: [.denied, .restricted].contains(MPMediaLibrary.authorizationStatus())
         case .background: false
@@ -265,9 +265,9 @@ enum MiniAppNative {
             default: throw refused
             }
         case .microphone:
-            switch AVAudioApplication.shared.recordPermission {
+            switch CompatAudioPermission.recordPermission {
             case .granted: return
-            case .undetermined: guard await AVAudioApplication.requestRecordPermission() else { throw refused }
+            case .undetermined: guard await CompatAudioPermission.requestRecordPermission() else { throw refused }
             default: throw refused
             }
         case .photos:
@@ -308,7 +308,13 @@ enum MiniAppNative {
         }
         // The editor needs leave to add events, nothing more.
         if EKEventStore.authorizationStatus(for: .event) == .notDetermined {
-            guard (try? await EKEventStore().requestWriteOnlyAccessToEvents()) == true else {
+            let granted: Bool
+            if #available(iOS 17.0, *) {
+                granted = (try? await EKEventStore().requestWriteOnlyAccessToEvents()) == true
+            } else {
+                granted = (try? await EKEventStore().requestAccess(to: .event)) == true
+            }
+            guard granted else {
                 throw MiniAppSDKError("denied", "Fish Pocket is not allowed to add events in the iOS Settings.")
             }
         }
@@ -539,7 +545,7 @@ struct MiniAppPermissionsView: View {
             .groupedRow()
         }
         .navigationTitle("miniapp.permissions")
-        .toolbarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.inline)
         .onAppear(perform: readIOS)
         .onChange(of: scenePhase) { phase in if phase == .active { readIOS() } }
     }

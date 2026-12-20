@@ -9,7 +9,7 @@ struct FishPocketRecordsPage: View {
     @EnvironmentObject private var app: AppModel
     @Environment(\.systemLists) private var systemLists
     @State private var records: FishPocketRecords?
-    @StateObject private var tab = Tab.usage
+    @State private var tab = Tab.usage
     @State private var month = FishPocketMonth.current
     /// A day of the month picked on the chart or in the list: the summary shows that day.
     @State private var picked: Int?
@@ -54,7 +54,7 @@ struct FishPocketRecordsPage: View {
 
     private struct Load: Equatable {
         let records: Bool
-        @ObservedObject  var tab: Tab
+        let tab: Tab
         let month: FishPocketMonth
     }
 

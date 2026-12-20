@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 import WidgetKit
 
@@ -18,6 +19,7 @@ final class ShareTargetsWriter {
     /// The look each drawn avatar was drawn from, by file name.
     private var drawn: [String: String] = [:]
     private var pendingWrite: Task<Void, Never>?
+    private var changeToken: AnyCancellable?
 
     private init() {}
 

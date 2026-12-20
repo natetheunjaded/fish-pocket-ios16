@@ -109,18 +109,7 @@ struct RemoteConversationView: View {
             }
             .onChange(of: model.busy) { busy in if busy, atBottom { scrollToBottom(proxy) } }
             .overlay(alignment: .bottomTrailing) {
-                ZStack {
-                    if !atBottom, !model.rows.isEmpty {
-                        FloatingIcon(systemName: "chevron.down", label: "回到底部") {
-                            atBottom = true
-                            scrollToBottom(proxy)
-                        }
-                        .padding(.trailing, 16)
-                        .padding(.bottom, 12)
-                        .transition(.opacity.combined(with: .scale(scale: 0.8)))
-                    }
-                }
-                .animation(.snappy(duration: 0.18), value: atBottom)
+                scrollDownOverlay(show: !atBottom && !model.rows.isEmpty, proxy: proxy)
             }
         }
         .overlay { placeholder(model) }
@@ -211,6 +200,21 @@ struct RemoteConversationView: View {
             // Files a reply, a tool or a plan names are on the computer: links and paths open them from
             // there, in the timeline and in the sheets over it.
             .environment(\.fileLinkScope, FileLinkScope(sessionId: sessionId, root: model.cwd, deviceId: model.meta?.deviceId ?? ""))
+    }
+
+    private func scrollDownOverlay(show: Bool, proxy: ScrollViewProxy) -> some View {
+        ZStack {
+            if show {
+                FloatingIcon(systemName: "chevron.down", label: "回到底部") {
+                    atBottom = true
+                    scrollToBottom(proxy)
+                }
+                .padding(.trailing, 16)
+                .padding(.bottom, 12)
+                .transition(.opacity.combined(with: .scale(scale: 0.8)))
+            }
+        }
+        .animation(.snappy(duration: 0.18), value: atBottom)
     }
 
     private func takeoverMessage(_ enable: Bool, _ model: RemoteSessionModel) -> String {

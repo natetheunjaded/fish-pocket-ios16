@@ -74,7 +74,7 @@ struct StoragePage: View {
         .navigationTitle("存储空间")
         .navigationBarTitleDisplayMode(.inline)
         .task { if !usage.measured { await usage.measure() } }
-        .navigationDestination(item: $route) { route in
+        .navigationDestinationCompat(item: $route) { route in
             switch route {
             case .cache: ClearCachePage(usage: usage) { self.route = nil }
             case .data: DataPage()

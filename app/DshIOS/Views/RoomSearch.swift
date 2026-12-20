@@ -159,7 +159,7 @@ struct RoomSearchSheet: View {
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
             .background(Palette.background)
-            .searchable(text: $query, isPresented: $searchActive, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("搜索群里的消息"))
+            .searchableCompat(text: $query, isPresented: $searchActive, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("搜索群里的消息"))
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
             .navigationTitle(team.room(roomId).map { team.name(of: $0) } ?? String(localized: "搜索群消息"))

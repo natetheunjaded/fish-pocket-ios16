@@ -84,7 +84,7 @@ struct CandidatePanel: View {
         .padding(.vertical, 2)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Palette.grouped, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .onChange(of: rows.map(\.id) + [String(hit.trigger), String(searched)], initial: true) {
+        .onChangeCompat(of: rows.map(\.id) + [String(hit.trigger), String(searched)], initial: true) { _ in
             if let first = rows.first { onReturn(.pick(first.candidate)) }
             else { onReturn(hit.trigger == "/" || searched ? .send : .wait) }
         }
@@ -339,6 +339,7 @@ struct AttachmentRail: View {
     /// The picture open full screen, read from its private copy.
     @State private var viewing: Viewed?
     @State private var opening: UUID?
+    @State private var prevAttachCount = 0
 
     private struct Viewed: Identifiable {
         let id: UUID

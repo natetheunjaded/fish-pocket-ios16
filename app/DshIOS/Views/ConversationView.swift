@@ -24,6 +24,7 @@ struct ConversationView: View {
     @Environment(\.workbenchInSheet) private var workbenchInSheet
     @Environment(\.duoPages) private var duoPages
     @State private var model: SessionModel?
+    @State private var modelRefresh = 0
     /// `model` is held in `app.localSessions` while the page is on screen: taken as it appears, given back as it goes.
     @State private var held = false
     @StateObject private var context = ComposerContext()
@@ -986,9 +987,9 @@ struct TimelineAnchor: ViewModifier {
     func body(content: Content) -> some View {
         if #available(iOS 18.0, *) {
             content
-                .defaultScrollAnchorCompat(.bottom, for: .initialOffset)
-                .defaultScrollAnchorCompat(.bottom, for: .sizeChanges)
-                .defaultScrollAnchorCompat(.top, for: .alignment)
+                .defaultScrollAnchor(.bottom, for: .initialOffset)
+                .defaultScrollAnchor(.bottom, for: .sizeChanges)
+                .defaultScrollAnchor(.top, for: .alignment)
         } else {
             content.defaultScrollAnchorCompat(.bottom)
         }
@@ -1011,7 +1012,7 @@ struct TimelineRows<Rows: View>: View {
             rows
         } else {
             ZStack(alignment: .top) {
-                Color.clear.containerRelativeFrame(.vertical)
+                Color.clear.containerRelativeFrameCompat(.vertical)
                 // At their own height: the stack would share the whole room out among them.
                 VStack { rows }.fixedSize(horizontal: false, vertical: true)
             }
@@ -1106,7 +1107,7 @@ private struct LegacyBottomFollow: ViewModifier {
             content
         } else {
             content.onGeometryChange(for: Bool.self) { proxy in
-                guard let visible = proxy.bounds(of: .scrollView) else { return true }
+                guard let visible = proxy.scrollViewBoundsCompat() else { return true }
                 return proxy.size.height - visible.maxY <= BottomFollow.threshold
             } action: { atBottom = $0 }
         }
@@ -1204,19 +1205,8 @@ private struct LegacyBottomFollow: ViewModifier {
 }
 
 extension EnvironmentValues {
-    /// Set by the split view: what a conversation in its detail can do with the sidebar.
-    @Entry var splitSidebar = SplitSidebar()
-    /// A conversation pushed onto a tab's stack on iPhone Duo (a Bot's chat, a group): no
-    /// inspector, and the workbench comes up as a sheet. Open, the Duo keeps a column at its
-    /// trailing edge for the system's controls, and there an inspector on a pushed page keeps the
-    /// push from showing at all (the path takes it, the list stays on screen, a link to it reports
-    /// no destination); the workbench beside it, with stacks of its own, takes the page away too.
-    @Entry var workbenchInSheet = false
     /// iPhone Duo: what the conversations keep when a fold replaces the tab view.
     @Entry var duoPages: DuoPages?
-    @Entry var timelineScroll = TimelineScroll()
-    /// The user's own messages in a Bot's chat, in the Bot's colour; nil keeps the plain bubble.
-    @Entry var userBubbleTint: BubbleTint?
 }
 
 /// The Duo replaces its tab view at each fold (`MainView.tabLayout`). Keep the reading
@@ -1669,7 +1659,7 @@ private struct TimelineList: View {
         // nothing scrolls yet, so there is no place to keep, and a timeline that ends above the
         // foot of the page would open at its top.
         .onGeometryChange(for: TimelineFill.self) { proxy in
-            TimelineFill(height: proxy.size.height, room: proxy.bounds(of: .scrollView)?.height ?? 0)
+            TimelineFill(height: proxy.size.height, room: proxy.scrollViewBoundsCompat()?.height ?? 0)
         } action: { fill in
             viewport.short = fill.room > 0 && fill.height < fill.room
             // Group rounds start short. Let the trigger above read their replies before adding rows.
@@ -1940,7 +1930,7 @@ private struct LoadOlderTrigger: View {
             // Two screens ahead: a fling covers one before the part above is drawn, and would stop at
             // the top of the rows drawn.
             .onGeometryChange(for: Bool.self) { proxy in
-                proxy.frame(in: .global).maxY > scroll.top - 2 * (proxy.bounds(of: .scrollView)?.height ?? 0)
+                proxy.frame(in: .global).maxY > scroll.top - 2 * (proxy.scrollViewBoundsCompat()?.height ?? 0)
             } action: { near = $0 }
             // Again for each part and page: one that leaves the top near needs the next.
             .task(id: near ? [model.sessionId, drawn, model.items.first?.id] : nil) {
@@ -2687,7 +2677,7 @@ private struct CommandBlock: View {
             }
             .frame(height: min(height, limit))
             .scrollBounceBehaviorCompat(.basedOnSize)
-            .scrollIndicatorsFlash(onAppear: true)
+            .scrollIndicatorsFlashCompat(onAppear: true)
             .background(Palette.field, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             if height > limit {
                 Text("内容较长，滑动查看全部").font(.caption).foregroundStyle(Palette.secondary)

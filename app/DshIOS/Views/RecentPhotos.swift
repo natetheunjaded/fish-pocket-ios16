@@ -60,14 +60,24 @@ struct RecentPhotos: View {
         Color.clear
             .frame(height: Self.height)
             .overlay(alignment: .bottom) {
-                PhotosPicker(selection: $picked, selectionBehavior: .continuousAndOrdered,
-                             matching: .any(of: [.images, .videos]), preferredItemEncoding: .current,
-                             photoLibrary: .shared()) {
-                    EmptyView()
+                Group {
+                    if #available(iOS 17.0, *) {
+                        PhotosPicker(selection: $picked, selectionBehavior: .continuousAndOrdered,
+                                     matching: .any(of: [.images, .videos]), preferredItemEncoding: .current,
+                                     photoLibrary: .shared()) {
+                            EmptyView()
+                        }
+                        .photosPickerStyle(.compact)
+                        .photosPickerAccessoryVisibility(.hidden, edges: .all)
+                        .photosPickerDisabledCapabilities([.search, .collectionNavigation, .stagingArea, .selectionActions])
+                    } else {
+                        PhotosPicker(selection: $picked,
+                                     matching: .any(of: [.images, .videos]), preferredItemEncoding: .current,
+                                     photoLibrary: .shared()) {
+                            EmptyView()
+                        }
+                    }
                 }
-                .photosPickerStyle(.compact)
-                .photosPickerAccessoryVisibility(.hidden, edges: .all)
-                .photosPickerDisabledCapabilities([.search, .collectionNavigation, .stagingArea, .selectionActions])
                 .frame(height: Self.height + Self.topGap)
                 // White numbers on the dark ink in both looks: by the tint on iOS 18, by the look
                 // from 26. iOS 17 numbers on its own blue, whatever the tint.

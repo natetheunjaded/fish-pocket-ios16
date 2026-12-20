@@ -38,6 +38,7 @@ final class LiveActivityController {
     /// The latest running session of this phone, followed while it runs so its current step can
     /// show even when no page has it open (`localSessions` keeps it, as a page does).
     private var held: SessionModel?
+    private var changeToken: AnyCancellable?
     /// When the activity was last updated; a new step alone waits out `stepInterval` from then.
     private var lastSent = Date.distantPast
     private var pendingStep: Task<Void, Never>?
@@ -61,7 +62,13 @@ final class LiveActivityController {
             // Left over from a previous launch: nothing updates them any more.
             cleaned = true
             for stale in Activity<DshActivityAttributes>.activities {
-                Task { await stale.end(nil, dismissalPolicy: .immediate) }
+                Task {
+                    if #available(iOS 16.2, *) {
+                        await stale.end(nil, dismissalPolicy: .immediate)
+                    } else {
+                        await stale.end(dismissalPolicy: .immediate)
+                    }
+                }
             }
         }
         observe()
@@ -162,7 +169,13 @@ final class LiveActivityController {
                 : nil
             last = next
             lastSent = .now
-            Task { await activity.update(ActivityContent(state: next, staleDate: nil), alertConfiguration: alert) }
+            Task {
+                if #available(iOS 16.2, *) {
+                    await activity.update(ActivityContent(state: next, staleDate: nil), alertConfiguration: alert)
+                } else {
+                    await activity.update(using: next, alertConfiguration: alert)
+                }
+            }
         } else if onScreen {
             guard pendingStart == nil else { return }
             runStartedAt = .now
@@ -182,7 +195,11 @@ final class LiveActivityController {
         guard var state = wanted else { return }
         state.startedAt = runStartedAt ?? state.startedAt
         do {
-            activity = try Activity.request(attributes: DshActivityAttributes(), content: ActivityContent(state: state, staleDate: nil))
+            if #available(iOS 16.2, *) {
+                activity = try Activity.request(attributes: DshActivityAttributes(), content: ActivityContent(state: state, staleDate: nil))
+            } else {
+                activity = try Activity.request(attributes: DshActivityAttributes(), contentState: state, pushType: nil)
+            }
             last = state
             lastSent = .now
         } catch {
@@ -208,13 +225,25 @@ final class LiveActivityController {
         state.endedAt = endedAt
         let policy: ActivityUIDismissalPolicy = onScreen ? .immediate : .after(.now.addingTimeInterval(5 * 60))
         if !onScreen { finished = activity }
-        Task { await activity.end(ActivityContent(state: state, staleDate: nil), dismissalPolicy: policy) }
+        Task {
+            if #available(iOS 16.2, *) {
+                await activity.end(ActivityContent(state: state, staleDate: nil), dismissalPolicy: policy)
+            } else {
+                await activity.end(using: state, dismissalPolicy: policy)
+            }
+        }
     }
 
     private func dismissFinished() {
         guard let finished else { return }
         self.finished = nil
-        Task { await finished.end(nil, dismissalPolicy: .immediate) }
+        Task {
+            if #available(iOS 16.2, *) {
+                await finished.end(nil, dismissalPolicy: .immediate)
+            } else {
+                await finished.end(dismissalPolicy: .immediate)
+            }
+        }
     }
 
     /// The focus: the oldest approval, then an open question, then the latest running session;

@@ -100,7 +100,7 @@ struct MiniAppsPage: View {
         .conversationDock { MiniAppRequestBar(first: mine.isEmpty) }
         .conversationBackground()
         .navigationTitle(Self.tabTitle)
-        .toolbarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if MiniAppTransfer.available {
                 ToolbarItem(placement: .topBarTrailing) {

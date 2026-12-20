@@ -29,7 +29,7 @@ final class RemotePresence {
         changeToken = observeChanges(of: [willChange(app.remote)]) { [weak self] in
             Task { @MainActor in self?.observe() }
         }
-        announce(attention, requests: requests, in: app)
+        announce(app.remote.attention, requests: app.remote.requests, in: app)
     }
 
     /// A request waits where the user is not looking: in the app a toast with the way there;

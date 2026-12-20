@@ -111,7 +111,7 @@ struct RootView: View {
     @State private var link: LinkRequest?
     @State private var petFile: URL?
     /// A link that came before the agreements were agreed to: followed once they are.
-    @StateObject private var held: LinkRequest?
+    @State private var held: LinkRequest?
     private let connection = EngineConnection.shared
     private let inbox = LinkInbox.shared
     private let consent = PrivacyConsent.shared

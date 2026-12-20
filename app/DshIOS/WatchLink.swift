@@ -38,6 +38,7 @@ final class WatchLink: NSObject {
     private var settling: [String: Task<Void, Never>] = [:]
     private var pendingSend: Task<Void, Never>?
     private var heartbeatTask: Task<Void, Never>?
+    private var changeToken: AnyCancellable?
     private var onScreen = true
     /// The observation in force: an older one (a previous engine connection) does not renew itself.
     private var tracking = 0
@@ -66,7 +67,7 @@ final class WatchLink: NSObject {
     /// Re-derive on every change of what the snapshot reads (sessions, approvals, projections, balance).
     private func observe(_ token: Int) {
         guard let app, token == tracking else { return }
-        changeToken = observeChanges(of: [app]) { [weak self] in
+        changeToken = observeChanges(of: [willChange(app)]) { [weak self] in
             Task { @MainActor in self?.observe(token) }
         }
         apply(Self.snapshot(of: app))

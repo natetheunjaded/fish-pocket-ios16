@@ -1,3 +1,6 @@
+#if canImport(AVFoundation)
+import AVFoundation
+#endif
 import Combine
 import SwiftUI
 #if canImport(WidgetKit)
@@ -34,7 +37,7 @@ struct CompatContentUnavailableView: View {
                   actions: AnyView(EmptyView()))
     }
 
-    init(_ title: some StringProtocol, description: Text? = nil, systemImage: String) {
+    init(_ title: some StringProtocol, description: Text?, systemImage: String) {
         self.init(title, systemImage: systemImage, description: description)
     }
 
@@ -300,6 +303,238 @@ enum CompatPresentationBackgroundInteraction {
 /// 调用点的 `.basedOnSize` 等裸字面量会自动解析到它）。
 enum CompatScrollBounce {
     case basedOnSize, always, never
+}
+
+enum CompatPresentationAdaptation {
+    case automatic, none, popover, sheet, fullScreenCover
+}
+
+extension View {
+    @ViewBuilder
+    func optionalEnvironmentObject<T: ObservableObject>(_ object: T?) -> some View {
+        if let object {
+            self.environmentObject(object)
+        } else {
+            self
+        }
+    }
+}
+
+#if os(iOS)
+enum CompatAudioPermission {
+    enum State { case granted, denied, undetermined }
+
+    static var recordPermission: State {
+        if #available(iOS 17.0, *) {
+            switch AVAudioApplication.shared.recordPermission {
+            case .granted: return .granted
+            case .denied: return .denied
+            default: return .undetermined
+            }
+        } else {
+            switch AVAudioSession.sharedInstance().recordPermission {
+            case .granted: return .granted
+            case .denied: return .denied
+            default: return .undetermined
+            }
+        }
+    }
+
+    static func requestRecordPermission() async -> Bool {
+        if #available(iOS 17.0, *) {
+            return await AVAudioApplication.requestRecordPermission()
+        } else {
+            return await withCheckedContinuation { continuation in
+                AVAudioSession.sharedInstance().requestRecordPermission { granted in
+                    continuation.resume(returning: granted)
+                }
+            }
+        }
+    }
+}
+
+extension View {
+    @ViewBuilder
+    func presentationCornerRadiusCompat(_ radius: CGFloat?) -> some View {
+        #if DSH_SDK16
+        self
+        #else
+        if #available(iOS 16.4, *) {
+            self.presentationCornerRadius(radius)
+        } else {
+            self
+        }
+        #endif
+    }
+
+    @ViewBuilder
+    func presentationCompactAdaptationCompat(_ adaptation: CompatPresentationAdaptation) -> some View {
+        #if DSH_SDK16
+        self
+        #else
+        if #available(iOS 16.4, *) {
+            switch adaptation {
+            case .automatic: self.presentationCompactAdaptation(.automatic)
+            case .none: self.presentationCompactAdaptation(.none)
+            case .popover: self.presentationCompactAdaptation(.popover)
+            case .sheet: self.presentationCompactAdaptation(.sheet)
+            case .fullScreenCover: self.presentationCompactAdaptation(.fullScreenCover)
+            }
+        } else {
+            self
+        }
+        #endif
+    }
+
+    @ViewBuilder
+    func navigationDestinationCompat<V: Hashable, D: View>(
+        item: Binding<V?>,
+        @ViewBuilder destination: @escaping (V) -> D
+    ) -> some View {
+        #if DSH_SDK16
+        self.navigationDestination(isPresented: Binding(
+            get: { item.wrappedValue != nil },
+            set: { if !$0 { item.wrappedValue = nil } }
+        )) {
+            if let value = item.wrappedValue {
+                destination(value)
+            }
+        }
+        #else
+        if #available(iOS 17.0, *) {
+            self.navigationDestination(item: item, destination: destination)
+        } else {
+            self.navigationDestination(isPresented: Binding(
+                get: { item.wrappedValue != nil },
+                set: { if !$0 { item.wrappedValue = nil } }
+            )) {
+                if let value = item.wrappedValue {
+                    destination(value)
+                }
+            }
+        }
+        #endif
+    }
+
+    @ViewBuilder
+    func searchableCompat(
+        text: Binding<String>,
+        isPresented: Binding<Bool>,
+        placement: SearchFieldPlacement = .automatic,
+        prompt: LocalizedStringKey
+    ) -> some View {
+        #if DSH_SDK16
+        self.searchable(text: text, placement: placement, prompt: prompt)
+        #else
+        if #available(iOS 17.0, *) {
+            self.searchable(text: text, isPresented: isPresented, placement: placement, prompt: prompt)
+        } else {
+            self.searchable(text: text, placement: placement, prompt: prompt)
+        }
+        #endif
+    }
+
+    @ViewBuilder
+    func searchableCompat(
+        text: Binding<String>,
+        isPresented: Binding<Bool>,
+        placement: SearchFieldPlacement = .automatic,
+        prompt: Text
+    ) -> some View {
+        #if DSH_SDK16
+        self.searchable(text: text, placement: placement, prompt: prompt)
+        #else
+        if #available(iOS 17.0, *) {
+            self.searchable(text: text, isPresented: isPresented, placement: placement, prompt: prompt)
+        } else {
+            self.searchable(text: text, placement: placement, prompt: prompt)
+        }
+        #endif
+    }
+
+    @ViewBuilder
+    func contentMarginsCompat(_ edges: Edge.Set = .all, _ length: CGFloat?) -> some View {
+        #if DSH_SDK16
+        self.padding(edges, length)
+        #else
+        if #available(iOS 17.0, *) {
+            self.contentMargins(edges, length, for: .scrollContent)
+        } else {
+            self.padding(edges, length)
+        }
+        #endif
+    }
+
+    @ViewBuilder
+    func containerRelativeFrameCompat(_ axes: Axis.Set, alignment: Alignment = .center) -> some View {
+        #if DSH_SDK16
+        self.frame(minHeight: axes.contains(.vertical) ? UIScreen.main.bounds.height * 0.7 : nil, alignment: alignment)
+        #else
+        if #available(iOS 17.0, *) {
+            self.containerRelativeFrame(axes, alignment: alignment)
+        } else {
+            self.frame(minHeight: axes.contains(.vertical) ? UIScreen.main.bounds.height * 0.7 : nil, alignment: alignment)
+        }
+        #endif
+    }
+
+    @ViewBuilder
+    func scrollIndicatorsFlashCompat(onAppear: Bool) -> some View {
+        #if DSH_SDK16
+        self
+        #else
+        if #available(iOS 17.0, *) {
+            self.scrollIndicatorsFlash(onAppear: onAppear)
+        } else {
+            self
+        }
+        #endif
+    }
+}
+#endif
+
+extension GeometryProxy {
+    func scrollViewBoundsCompat() -> CGRect? {
+        #if DSH_SDK16
+        return nil
+        #else
+        if #available(iOS 17.0, watchOS 10.0, *) {
+            return self.bounds(of: .scrollView)
+        } else {
+            return nil
+        }
+        #endif
+    }
+}
+
+extension Path {
+    func unionCompat(_ other: Path, eoFill: Bool = false) -> Path {
+        #if DSH_SDK16
+        var combined = self
+        combined.addPath(other)
+        return combined
+        #else
+        if #available(iOS 17.0, watchOS 10.0, *) {
+            return self.union(other, eoFill: eoFill)
+        } else {
+            var combined = self
+            combined.addPath(other)
+            return combined
+        }
+        #endif
+    }
+
+    func subtractingCompat(_ other: Path, eoFill: Bool = false) -> Path {
+        #if DSH_SDK16
+        return self
+        #else
+        if #available(iOS 17.0, watchOS 10.0, *) {
+            return self.subtracting(other, eoFill: eoFill)
+        } else {
+            return self
+        }
+        #endif
+    }
 }
 
 // MARK: - 同名补位：SDK 16 里不存在的 iOS 17/18 成员

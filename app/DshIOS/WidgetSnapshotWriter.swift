@@ -29,6 +29,7 @@ final class WidgetSnapshotWriter {
     private var runningSince: [String: Date] = [:]
     private var pendingWrite: Task<Void, Never>?
     private var heartbeatTask: Task<Void, Never>?
+    private var changeToken: AnyCancellable?
 
     private init() {}
 

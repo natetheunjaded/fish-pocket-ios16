@@ -1066,7 +1066,7 @@ struct MainView: View {
 
     private func setDrawer(_ open: Bool) {
         if open { dismissKeyboard() }
-        withAnimation(.spring(.drawer)) { drawerOpen = open }
+        withAnimation(DrawerSpring.animation) { drawerOpen = open }
     }
 
     private var drawer: some View { drawer(.sidebar) }
@@ -1699,11 +1699,23 @@ private struct TabBarAppearanceFollower: UIViewRepresentable {
             super.init(frame: frame)
             isUserInteractionEnabled = false
             guard #unavailable(iOS 26.0), UIDevice.current.userInterfaceIdiom == .phone else { return }
-            registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (view: Follower, _: UITraitCollection) in
-                // After UIKit and SwiftUI are done with the change, and once more a moment later
-                // for a bar SwiftUI updates after that.
-                DispatchQueue.main.async { view.refresh() }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { view.refresh() }
+            if #available(iOS 17.0, *) {
+                registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (view: Follower, _: UITraitCollection) in
+                    // After UIKit and SwiftUI are done with the change, and once more a moment later
+                    // for a bar SwiftUI updates after that.
+                    DispatchQueue.main.async { view.refresh() }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { view.refresh() }
+                }
+            }
+        }
+
+        override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+            super.traitCollectionDidChange(previousTraitCollection)
+            if #unavailable(iOS 17.0),
+               UIDevice.current.userInterfaceIdiom == .phone,
+               previousTraitCollection?.userInterfaceStyle != traitCollection.userInterfaceStyle {
+                DispatchQueue.main.async { self.refresh() }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { self.refresh() }
             }
         }
 
@@ -1928,7 +1940,13 @@ private struct SidebarToggle: ViewModifier {
     let system: Bool
 
     func body(content: Content) -> some View {
-        if system { content } else { content.toolbar(removing: .sidebarToggle) }
+        if system {
+            content
+        } else if #available(iOS 17.0, *) {
+            content.toolbar(removing: .sidebarToggle)
+        } else {
+            content
+        }
     }
 }
 
@@ -2350,7 +2368,7 @@ private struct DrawerSlide<Page: View, Drawer: View>: View {
                         .opacity(progress)
                         .ignoresSafeArea()
                         .allowsHitTesting(progress > 0)
-                        .onTapGesture { withAnimation(.spring(.drawer)) { open = false } }
+                        .onTapGesture { withAnimation(DrawerSpring.animation) { open = false } }
                         .accessibilityLabel("关闭侧边栏")
                         .accessibilityAddTraits(.isButton)
                         .accessibilityHidden(!open)
@@ -2421,7 +2439,7 @@ private struct DrawerSlide<Page: View, Drawer: View>: View {
     private func settle(velocity: CGFloat?, width: CGFloat) {
         guard drag != 0 else { return }
         guard let velocity else {
-            withAnimation(.spring(.drawer)) { drag = 0 }
+            withAnimation(DrawerSpring.animation) { drag = 0 }
             return
         }
         let toOpen = open ? drag + velocity * 0.2 > -width / 2 : drag + velocity * 0.2 > width / 2
@@ -2430,7 +2448,7 @@ private struct DrawerSlide<Page: View, Drawer: View>: View {
         // the drawer would come away from the screen's edge. Not backwards either.
         let at = min(width, max(0, (open ? width : 0) + drag))
         let left = (toOpen ? width : 0) - at
-        let speed = abs(left) < 1 ? 0 : min(max(0, velocity / left), 2 * .pi / Spring.drawer.duration)
+        let speed = abs(left) < 1 ? 0 : min(max(0, velocity / left), 2 * .pi / DrawerSpring.duration)
         swipe &+= 1
         if toOpen != open {
             let mine = swipe
@@ -2438,7 +2456,7 @@ private struct DrawerSlide<Page: View, Drawer: View>: View {
                 if mine == swipe { feedback.selectionChanged() }
             }
         }
-        withAnimation(.interpolatingSpring(.drawer, initialVelocity: speed)) {
+        withAnimation(DrawerSpring.interpolating(initialVelocity: speed)) {
             open = toOpen
             drag = 0
         }
@@ -2449,16 +2467,33 @@ private struct DrawerSlide<Page: View, Drawer: View>: View {
     /// 1 − (1 + (ω − v)·t)·e^(−ω·t), with ω = 2π / duration and v its starting speed (as a share of the
     /// way per second). About 0.09 s from a standstill, 0.04 s at the fastest it starts.
     private static func tickDelay(speed: Double) -> TimeInterval {
-        let omega = 2 * .pi / Spring.drawer.duration
+        let omega = 2 * .pi / DrawerSpring.duration
         var t = 0.0
-        while t < Spring.drawer.duration, 1 - (1 + (omega - speed) * t) * exp(-omega * t) < 0.5 { t += 0.002 }
+        while t < DrawerSpring.duration, 1 - (1 + (omega - speed) * t) * exp(-omega * t) < 0.5 { t += 0.002 }
         return t
     }
 }
 
-private extension Spring {
+private enum DrawerSpring {
     /// The drawer's: no bounce, about as quick as the system's sheets settle.
-    static let drawer = Spring(duration: 0.35, bounce: 0)
+    static let duration: Double = 0.35
+
+    static var animation: Animation {
+        if #available(iOS 17.0, *) {
+            return .spring(Spring(duration: duration, bounce: 0))
+        } else {
+            return .spring(response: duration, dampingFraction: 1.0)
+        }
+    }
+
+    static func interpolating(initialVelocity: Double) -> Animation {
+        if #available(iOS 17.0, *) {
+            return .interpolatingSpring(Spring(duration: duration, bounce: 0), initialVelocity: initialVelocity)
+        } else {
+            let omega = 2 * .pi / duration
+            return .interpolatingSpring(mass: 1, stiffness: omega * omega, damping: 2 * omega, initialVelocity: initialVelocity)
+        }
+    }
 }
 
 /// A swipe from the screen's left edge, reported as it follows the finger. On the root view:

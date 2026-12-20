@@ -421,7 +421,7 @@ private struct CardRoot<Card: View>: View {
     var body: some View {
         card
             .environment(\.cardSheetSizing, sizing)
-            .environmentObject(app)
+            .optionalEnvironmentObject(app)
                 .environment(\.optionalAppModel, app)
             .environment(\.sessionModel, environment.sessionModel)
             .environment(\.fileLinkScope, environment.fileLinkScope)

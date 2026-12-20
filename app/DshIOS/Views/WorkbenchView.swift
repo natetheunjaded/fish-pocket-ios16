@@ -44,7 +44,6 @@ struct WorkbenchView: View {
     @State private var browser: BrowserModel?
 
     var body: some View {
-        let _ = connectionRefresh
         Group {
             // Beside the conversation, its toolbar button opens and closes this.
             if sizeClass == .regular {
@@ -69,8 +68,6 @@ struct WorkbenchView: View {
                 BrowserOwnership.open(model.sessionId, in: app) { browser = $0 }
             }
         }
-    
-        .refreshOnChange(of: connection, revision: $connectionRefresh)
     }
 
     private var content: some View {

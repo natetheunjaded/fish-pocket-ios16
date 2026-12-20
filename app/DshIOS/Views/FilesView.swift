@@ -453,7 +453,7 @@ private extension View {
             searchable(text: text, isPresented: isPresented, prompt: "搜索文件")
                 .toolbar { DefaultToolbarItem(kind: .search, placement: .bottomBar) }
         } else {
-            searchable(text: text, isPresented: isPresented, placement: .navigationBarDrawer(displayMode: .always), prompt: "搜索文件")
+            searchableCompat(text: text, isPresented: isPresented, placement: .navigationBarDrawer(displayMode: .always), prompt: "搜索文件")
         }
     }
 }

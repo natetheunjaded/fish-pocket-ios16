@@ -200,7 +200,7 @@ struct FishPocketPage: View {
                 } else {
                     // Halfway down what the buttons leave of the page.
                     FishPocketIntro()
-                        .containerRelativeFrame(.vertical)
+                        .containerRelativeFrameCompat(.vertical)
                 }
             }
             .frame(maxWidth: 520)
@@ -753,7 +753,7 @@ struct AppleSignInButton: View {
     let report: (String?) -> Void
     @EnvironmentObject private var app: AppModel
     @Environment(\.colorScheme) private var colorScheme
-    @StateObject private var nonce = FishPocketAccount.appleNonce()
+    @State private var nonce = FishPocketAccount.appleNonce()
     @State private var busy = false
 
     var body: some View {
@@ -1464,7 +1464,7 @@ private struct ManageSubscriptions: ViewModifier {
     let group: String?
 
     func body(content: Content) -> some View {
-        if let group {
+        if #available(iOS 17.0, *), let group {
             content.manageSubscriptionsSheet(isPresented: $isPresented, subscriptionGroupID: group)
         } else {
             content.manageSubscriptionsSheet(isPresented: $isPresented)

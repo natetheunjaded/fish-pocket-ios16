@@ -12,7 +12,7 @@ struct RoomDetailView: View {
     @State private var draftingGoal = false
     @State private var confirmingGoalStop = false
     @State private var avatarOpen = false
-    @State private var schedules: BotSchedules
+    @StateObject private var schedules: BotSchedules
 
     init(roomId: String) {
         self.roomId = roomId

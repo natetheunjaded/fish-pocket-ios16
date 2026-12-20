@@ -33,12 +33,20 @@ struct BotReactionMenu: View {
     var body: some View {
         // Three to a row: a compact row holds four at most, and six would wrap unevenly.
         ForEach([Array(BotReactions.choices.prefix(3)), Array(BotReactions.choices.dropFirst(3))], id: \.self) { row in
-            ControlGroup {
-                ForEach(row, id: \.self) { emoji in
-                    Button(emoji) { BotReactions.shared.toggle(emoji, for: key) }
+            if #available(iOS 16.4, *) {
+                ControlGroup {
+                    ForEach(row, id: \.self) { emoji in
+                        Button(emoji) { BotReactions.shared.toggle(emoji, for: key) }
+                    }
+                }
+                .controlGroupStyle(.compactMenu)
+            } else {
+                ControlGroup {
+                    ForEach(row, id: \.self) { emoji in
+                        Button(emoji) { BotReactions.shared.toggle(emoji, for: key) }
+                    }
                 }
             }
-            .controlGroupStyle(.compactMenu)
         }
     }
 }

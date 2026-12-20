@@ -182,7 +182,7 @@ struct ActivityPage: View {
         .navigationTitle(Self.title)
         .navigationBarTitleDisplayMode(.inline)
         .inkTint()
-        .navigationDestination(item: $output) { job in ActivityJobOutput(sessionId: job.owner ?? "", job: job) }
+        .navigationDestinationCompat(item: $output) { job in ActivityJobOutput(sessionId: job.owner ?? "", job: job) }
         .navigationDestination(isPresented: $showingChatApps) { BotIMPage() }
         .sheet(isPresented: $playingOpen) { NowPlayingSheet() }
         .onChangeWithOldCompat(of: app.liveJobs) { old, new in jobs.follow(from: old, to: new) }
@@ -315,7 +315,7 @@ struct ActivityPage: View {
             }
             .padding(.vertical, 4)
         }
-        .contentMargins(.horizontal, 20, for: .scrollContent)
+        .contentMarginsCompat(.horizontal, 20)
         .scrollClipDisabledCompat()
         .listRowInsets(EdgeInsets())
         .listRowBackground(Color.clear)
@@ -608,7 +608,7 @@ private struct ActivityMiniApps: View {
             }
             .padding(.vertical, 12)
         }
-        .contentMargins(.horizontal, 20, for: .scrollContent)
+        .contentMarginsCompat(.horizontal, 20)
         .scrollClipDisabledCompat()
         .listRowInsets(EdgeInsets())
         .onAppear { store.loadIfNeeded() }
@@ -676,7 +676,7 @@ private struct ActivityBackgroundApps: View {
             }
         }
         .navigationTitle("后台运行的 Mini App")
-        .toolbarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -706,7 +706,7 @@ private struct ActivityJobs: View {
         .modifier(SearchWhenLong(long: all.count > 6, text: $query))
         .navigationTitle(Text("后台任务"))
         .navigationBarTitleDisplayMode(.inline)
-        .navigationDestination(item: $output) { job in ActivityJobOutput(sessionId: job.owner ?? "", job: job) }
+        .navigationDestinationCompat(item: $output) { job in ActivityJobOutput(sessionId: job.owner ?? "", job: job) }
         .onChangeWithOldCompat(of: app.liveJobs) { old, new in jobs.follow(from: old, to: new) }
         .onAppear { jobs.wake(app.liveJobs) }
         .stopJobDialog($stopping) { job in Task { await stop(job, app: app) } }

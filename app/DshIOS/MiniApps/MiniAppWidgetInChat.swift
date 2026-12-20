@@ -152,7 +152,7 @@ private struct MiniAppWidgetAtWork: View {
                     .environment(\.miniAppWidgetTicks, near && !ScrollWatch.shared.scrolling)
                     .onGeometryChange(for: Bool.self) { proxy in
                         // Outside a scroll view (a sheet that shows one widget) it is simply there.
-                        proxy.bounds(of: .scrollView)?.insetBy(dx: 0, dy: -MiniAppWidgetAtWork.margin).intersects(CGRect(origin: .zero, size: proxy.size)) ?? true
+                        proxy.scrollViewBoundsCompat()?.insetBy(dx: 0, dy: -MiniAppWidgetAtWork.margin).intersects(CGRect(origin: .zero, size: proxy.size)) ?? true
                     } action: { seen in
                         near = seen
                     }
@@ -358,7 +358,7 @@ private struct MiniAppWidgetChoices: View {
                 }
                 .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.space)).maxX } action: { end = $0 }
             }
-            .coordinateSpace(.named(Self.space))
+            .coordinateSpace(name: Self.space)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
             .scrollIndicators(.hidden)
             .scrollBounceBehaviorCompat(.basedOnSize, axes: .horizontal)

@@ -1009,7 +1009,7 @@ struct FittedSheet: ViewModifier {
         }
         .scrollBounceBehaviorCompat(.basedOnSize)
         .presentationDetents([.height(height)])
-        .presentationCornerRadius(36)
+        .presentationCornerRadiusCompat(36)
         .presentationDragIndicator(.hidden)
         .presentationBackgroundCompat(Palette.background)
     }

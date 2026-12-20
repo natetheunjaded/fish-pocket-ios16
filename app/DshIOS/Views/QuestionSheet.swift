@@ -40,12 +40,12 @@ struct PinnedActionsSheet<Content: View, Actions: View>: View {
         .background(SheetPlacementProbe { placement = $0 })
         .background(KeyboardBehindDown())
         .presentationDetents([.height(height)])
-        .presentationCornerRadius(36)
+        .presentationCornerRadiusCompat(36)
         .presentationDragIndicator(.visible)
         .presentationBackgroundCompat(Palette.background)
         // Up to the card's own detent: plain `.enabled` still dims the page on iOS 17 and 18, and a tap there closes the card.
         .presentationBackgroundInteractionCompat(behindUsable ? .enabledUpThroughHeight(height) : .disabled)
-        .onChange(of: CardSheetSize(height: height, behindUsable: behindUsable), initial: true) { _, size in sizing?.report(size) }
+        .onChangeCompat(of: CardSheetSize(height: height, behindUsable: behindUsable), initial: true) { size in sizing?.report(size) }
     }
 }
 

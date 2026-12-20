@@ -35,7 +35,7 @@ enum MiniAppPresenter {
                 if tries > 0 { DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { present(tries: tries - 1) } }
                 return
             }
-            let controller = UIHostingController(rootView: MiniAppScreen(app: app, close: { close() }).environmentObject(model).environment(\.optionalAppModel, model))
+            let controller = UIHostingController(rootView: MiniAppScreen(app: app, close: { close() }).optionalEnvironmentObject(model).environment(\.optionalAppModel, model))
             controller.modalPresentationStyle = .fullScreen
             current = controller
             currentApp = id
@@ -234,7 +234,7 @@ struct MiniAppScreen: View {
                 }
                 .overlay { WellbeingGate() }
                 .navigationTitle(app.name)
-                .toolbarTitleDisplayMode(.inline)
+                .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     // Full screen only: in its own tab the app is pinned already, and the ··· menu takes it off.
                     if close != nil, notice.accepted {
@@ -298,10 +298,10 @@ struct MiniAppScreen: View {
             }
         }
         // The app's own question before it uses one of the phone's capabilities.
-        .cardSheet(item: Bindable(page).ask) { ask in
+        .cardSheet(item: $page.ask) { ask in
             MiniAppPermissionCard(ask: ask) { page.ask = nil }
         }
-        .musicSubscriptionOffer(isPresented: Bindable(page).musicOffer, options: MusicOffer.options) { error in
+        .musicSubscriptionOffer(isPresented: $page.musicOffer, options: MusicOffer.options) { error in
             if let error { page.report(error.localizedDescription) }
         }
         .onChange(of: page.musicOffer) { shown in
@@ -614,7 +614,9 @@ private struct MiniAppWebView: UIViewRepresentable {
 
     func makeUIView(context: Context) -> WKWebView {
         let configuration = WKWebViewConfiguration()
-        configuration.websiteDataStore = WKWebsiteDataStore(forIdentifier: app.dataStoreId)
+        if #available(iOS 17.0, *) {
+            configuration.websiteDataStore = WKWebsiteDataStore(forIdentifier: app.dataStoreId)
+        }
         configuration.setURLSchemeHandler(MiniAppServer(app: app), forURLScheme: MiniAppServer.scheme)
         configuration.userContentController.add(context.coordinator.messages, name: MiniAppServer.messageName)
         // The SDK's way in (`window.fishpocket`), and no position for frames inside the page: the
@@ -628,7 +630,7 @@ private struct MiniAppWebView: UIViewRepresentable {
         view.navigationDelegate = context.coordinator
         view.uiDelegate = context.coordinator
         #if DEBUG
-        view.isInspectable = true
+        if #available(iOS 16.4, *) { view.isInspectable = true }
         #endif
         page.webView = view
         bridge.page = page

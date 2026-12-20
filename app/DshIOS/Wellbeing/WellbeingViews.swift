@@ -201,8 +201,8 @@ struct WellbeingPage: View {
 
 struct EmergencyContactPage: View {
     @Environment(\.dismiss) private var dismiss
-    @StateObject private var name = Wellbeing.shared.settings.contact?.name ?? ""
-    @StateObject private var phone = Wellbeing.shared.settings.contact?.phone ?? ""
+    @State private var name = Wellbeing.shared.settings.contact?.name ?? ""
+    @State private var phone = Wellbeing.shared.settings.contact?.phone ?? ""
 
     var body: some View {
         List {
