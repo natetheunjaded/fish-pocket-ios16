@@ -73,7 +73,7 @@ struct RemoteConversationView: View {
 
     @ViewBuilder
     private func content(_ model: RemoteSessionModel) -> some View {
-        chrome(timeline(model), model)
+        timeline(model)
     }
 
     /// 时间线本体。拆成单独的函数是因为整条修饰符链超出了 Swift 5.10 类型检查
@@ -191,6 +191,7 @@ struct RemoteConversationView: View {
                 .environment(\.systemLists, true)
                 .sheetNotices()
             }
+        }
             .alert(takeoverAsk == true ? "接管这个会话？" : "交还这个会话？", isPresented: Binding(get: { takeoverAsk != nil }, set: { if !$0 { takeoverAsk = nil } }), presenting: takeoverAsk) { enable in
                 Button(enable ? "接管" : "交还") { Task { await model.setTakeover(enable) } }
                 Button("取消", role: .cancel) {}
