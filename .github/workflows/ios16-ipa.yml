@@ -38,9 +38,9 @@ jobs:
           xcodebuild -version
           swift --version
 
-      - name: Cache nodejs-mobile
+      - name: Restore nodejs-mobile cache
         id: nodejs-mobile
-        uses: actions/cache@v5
+        uses: actions/cache/restore@v5
         with:
           path: |
             vendor/nodejs-mobile/ios
@@ -51,9 +51,18 @@ jobs:
         if: steps.nodejs-mobile.outputs.cache-hit != 'true'
         run: scripts/fetch-nodejs-mobile.sh
 
-      - name: Cache Python
+      - name: Save nodejs-mobile cache
+        if: steps.nodejs-mobile.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: |
+            vendor/nodejs-mobile/ios
+            vendor/nodejs-mobile/rooted
+          key: nodejs-mobile-${{ hashFiles('scripts/fetch-nodejs-mobile.sh', 'scripts/build-nodejs-mobile.sh') }}
+
+      - name: Restore Python cache
         id: python
-        uses: actions/cache@v5
+        uses: actions/cache/restore@v5
         with:
           path: |
             vendor/python/ios
@@ -64,9 +73,18 @@ jobs:
         if: steps.python.outputs.cache-hit != 'true'
         run: scripts/fetch-python.sh
 
-      - name: Cache Python packages
+      - name: Save Python cache
+        if: steps.python.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: |
+            vendor/python/ios
+            vendor/python/rooted
+          key: python-${{ hashFiles('scripts/fetch-python.sh') }}
+
+      - name: Restore Python packages cache
         id: python-packages
-        uses: actions/cache@v5
+        uses: actions/cache/restore@v5
         with:
           path: vendor/python-packages
           key: python-packages-${{ hashFiles('scripts/fetch-python-packages.sh', 'scripts/build-python-packages.sh', 'scripts/fetch-python.sh') }}
@@ -75,12 +93,19 @@ jobs:
         if: steps.python-packages.outputs.cache-hit != 'true'
         run: scripts/fetch-python-packages.sh
 
+      - name: Save Python packages cache
+        if: steps.python-packages.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: vendor/python-packages
+          key: python-packages-${{ hashFiles('scripts/fetch-python-packages.sh', 'scripts/build-python-packages.sh', 'scripts/fetch-python.sh') }}
+
       - name: Check NodeMobile imports
         run: scripts/check-root-imports.sh
 
-      - name: Cache libgit2
+      - name: Restore libgit2 cache
         id: libgit2
-        uses: actions/cache@v5
+        uses: actions/cache/restore@v5
         with:
           path: |
             vendor/libgit2/Libgit2.xcframework
@@ -93,9 +118,20 @@ jobs:
         if: steps.libgit2.outputs.cache-hit != 'true'
         run: scripts/build-libgit2.sh
 
-      - name: Cache FFmpeg
+      - name: Save libgit2 cache
+        if: steps.libgit2.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: |
+            vendor/libgit2/Libgit2.xcframework
+            vendor/libgit2/ios-arm64
+            vendor/libgit2/ios-arm64-simulator
+            vendor/libgit2/macos
+          key: libgit2-${{ runner.os }}-${{ hashFiles('scripts/build-libgit2.sh') }}
+
+      - name: Restore FFmpeg cache
         id: ffmpeg
-        uses: actions/cache@v5
+        uses: actions/cache/restore@v5
         with:
           path: vendor/ffmpeg/FFmpeg.xcframework
           key: ffmpeg-${{ runner.os }}-${{ hashFiles('scripts/fetch-ffmpeg.sh', 'scripts/build-ffmpeg.sh', 'native/ffmpeg/**') }}
@@ -103,6 +139,13 @@ jobs:
       - name: Fetch FFmpeg
         if: steps.ffmpeg.outputs.cache-hit != 'true'
         run: scripts/fetch-ffmpeg.sh
+
+      - name: Save FFmpeg cache
+        if: steps.ffmpeg.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: vendor/ffmpeg/FFmpeg.xcframework
+          key: ffmpeg-${{ runner.os }}-${{ hashFiles('scripts/fetch-ffmpeg.sh', 'scripts/build-ffmpeg.sh', 'native/ffmpeg/**') }}
 
       - name: Assemble engine
         run: scripts/build-engine.sh

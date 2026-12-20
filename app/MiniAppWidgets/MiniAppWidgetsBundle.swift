@@ -4,14 +4,26 @@ import WidgetKit
 /// The widgets the person's Mini Apps bring. One kind holds them all: what each placed one shows is
 /// in its settings (`MiniAppWidgetChoice`), since an app cannot add kinds while it runs.
 @main
-struct MiniAppWidgetsBundle: WidgetBundle {
-    @WidgetBundleBuilder
-    var body: some Widget {
+enum MiniAppWidgetsEntry {
+    static func main() {
         if #available(iOS 17.0, *) {
-            MiniAppWidget()
+            MiniAppWidgetsBundle17.main()
         } else {
-            MiniAppWidgetLegacy()
+            MiniAppWidgetsBundleLegacy.main()
         }
+    }
+}
+
+@available(iOS 17.0, *)
+struct MiniAppWidgetsBundle17: WidgetBundle {
+    var body: some Widget {
+        MiniAppWidget()
+    }
+}
+
+struct MiniAppWidgetsBundleLegacy: WidgetBundle {
+    var body: some Widget {
+        MiniAppWidgetLegacy()
     }
 }
 
