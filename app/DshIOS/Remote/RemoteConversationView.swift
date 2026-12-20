@@ -94,10 +94,10 @@ struct RemoteConversationView: View {
                     case .changes: RemoteChangesSheet(model: model)
                     case .files: RemoteFilesSheet(deviceId: model.meta?.deviceId ?? "", root: model.cwd ?? "")
                     }
-                    // These are pages to read and choose from, like 设置: the system's own lists.
-                    .environment(\.systemLists, true)
-                    .sheetNotices()
                 }
+                // These are pages to read and choose from, like 设置: the system's own lists.
+                .environment(\.systemLists, true)
+                .sheetNotices()
             }
             .alert(takeoverAsk == true ? "接管这个会话？" : "交还这个会话？", isPresented: Binding(get: { takeoverAsk != nil }, set: { if !$0 { takeoverAsk = nil } }), presenting: takeoverAsk) { enable in
                 Button(enable ? "接管" : "交还") { Task { await model.setTakeover(enable) } }
