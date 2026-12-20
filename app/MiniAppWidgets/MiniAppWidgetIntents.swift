@@ -58,6 +58,7 @@ struct MiniAppWidgetQuery: EntityStringQuery {
 
 /// A placed widget's settings: which one it shows. Its name and its parameter's name are kept by the
 /// home screen: renaming either loses what the person chose.
+@available(iOS 17.0, *)
 struct MiniAppWidgetChoice: WidgetConfigurationIntent {
     static var title: LocalizedStringResource = "我的小组件"
     static var description = IntentDescription("选择显示哪个 Mini App 的小组件。")

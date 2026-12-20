@@ -5,11 +5,17 @@ import WidgetKit
 /// in its settings (`MiniAppWidgetChoice`), since an app cannot add kinds while it runs.
 @main
 struct MiniAppWidgetsBundle: WidgetBundle {
+    @WidgetBundleBuilder
     var body: some Widget {
-        MiniAppWidget()
+        if #available(iOS 17.0, *) {
+            MiniAppWidget()
+        } else {
+            MiniAppWidgetLegacy()
+        }
     }
 }
 
+@available(iOS 17.0, *)
 struct MiniAppWidget: Widget {
     var body: some WidgetConfiguration {
         let widget = AppIntentConfiguration(kind: MiniAppWidgetFiles.kind, intent: MiniAppWidgetChoice.self, provider: MiniAppWidgetProvider()) { entry in
@@ -61,6 +67,7 @@ struct MiniAppWidgetEntry: TimelineEntry {
     var size = CGSize.zero
 }
 
+@available(iOS 17.0, *)
 struct MiniAppWidgetProvider: AppIntentTimelineProvider {
     func placeholder(in context: Context) -> MiniAppWidgetEntry {
         MiniAppWidgetEntry(date: .now, content: .choose(any: true))
@@ -123,5 +130,34 @@ struct MiniAppWidgetProvider: AppIntentTimelineProvider {
         case .systemLarge, .systemExtraLarge: "large"
         default: "extraLarge"
         }
+    }
+}
+
+/// iOS 16 fallback widget (StaticConfiguration; AppIntentConfiguration requires iOS 17+).
+struct MiniAppWidgetLegacy: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: MiniAppWidgetFiles.kind, provider: MiniAppWidgetLegacyProvider()) { entry in
+            MiniAppWidgetEntryView(entry: entry)
+        }
+        .configurationDisplayName("我的小组件")
+        .description("你的 Mini App 自带的小组件。")
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .systemExtraLarge])
+    }
+}
+
+struct MiniAppWidgetLegacyProvider: TimelineProvider {
+    func placeholder(in context: Context) -> MiniAppWidgetEntry {
+        MiniAppWidgetEntry(date: .now, content: .choose(any: true))
+    }
+
+    func getSnapshot(in context: Context, completion: @escaping (MiniAppWidgetEntry) -> Void) {
+        let index = MiniAppWidgetIndex.read()
+        completion(MiniAppWidgetEntry(date: .now, content: .choose(any: !index.widgets.isEmpty), size: context.displaySize))
+    }
+
+    func getTimeline(in context: Context, completion: @escaping (Timeline<MiniAppWidgetEntry>) -> Void) {
+        let index = MiniAppWidgetIndex.read()
+        let entry = MiniAppWidgetEntry(date: .now, content: .choose(any: !index.widgets.isEmpty), size: context.displaySize)
+        completion(Timeline(entries: [entry], policy: .never))
     }
 }

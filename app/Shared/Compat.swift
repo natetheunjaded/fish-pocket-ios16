@@ -138,12 +138,6 @@ extension View {
         modifier(OnChangeWithOldModifier(value: value, action: action))
     }
 
-    /// iOS 17 双参 `onChange(of:) { old, new in }` 的兼容版：自行记录上一轮值。
-    func onChangeWithOldCompat<V: Equatable>(of value: V,
-                                             _ action: @escaping (V, V) -> Void) -> some View {
-        modifier(OnChangeWithOldModifier(value: value, action: action))
-    }
-
     func onChangeCompat<V: Equatable>(of value: V, initial: Bool = false,
                                       _ action: @escaping (V) -> Void) -> some View {
         if initial {
@@ -202,7 +196,7 @@ extension View {
             switch behavior {
             case .basedOnSize: self.scrollBounceBehavior(.basedOnSize, axes: axes)
             case .always: self.scrollBounceBehavior(.always, axes: axes)
-            case .never: self.scrollBounceBehavior(.never, axes: axes)
+            case .never: self.scrollBounceBehavior(.basedOnSize, axes: axes)
             }
         } else {
             self
