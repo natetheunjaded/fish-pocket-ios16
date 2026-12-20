@@ -1232,7 +1232,7 @@ struct MainView: View {
         // gone until the next launch, and on iPhone Duo it came back put away.
         .environment(\.horizontalSizeClass, .regular)
         // As the sidebar's (`split`); also when the tab bar's sidebar folds off it.
-        .onChange(of: sessionsColumns) { _ in listMoved($0, $1, $sessionsList, room: settledRooms.sessions) }
+        .onChangeWithOldCompat(of: sessionsColumns) { old, new in listMoved(old, new, $sessionsList, room: settledRooms.sessions) }
         // Only while this tab is in front: a conversation archived from another one does not pull it here.
         .task(id: selection == nil && !app.workspaces.isEmpty && tab == .sessions) {
             if selection == nil, !app.workspaces.isEmpty, tab == .sessions { newConversation(in: workspace, fillsSplit: true) }
@@ -1390,7 +1390,7 @@ struct MainView: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { rooms.bots.split = $0 }
         // As the 会话 tab's (`sessionsSplit`): not folded while the window is narrow out of sight.
         .environment(\.horizontalSizeClass, .regular)
-        .onChange(of: botColumns) { _ in listMoved($0, $1, $botList, room: settledRooms.bots) }
+        .onChangeWithOldCompat(of: botColumns) { old, new in listMoved(old, new, $botList, room: settledRooms.bots) }
     }
 
     /// The Bot list, as the chats beside it reach it, those pushed over the picked one too.
