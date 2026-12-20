@@ -1,5 +1,8 @@
 import Combine
 import SwiftUI
+#if canImport(WidgetKit)
+import WidgetKit
+#endif
 
 // MARK: - iOS 16 兼容层
 // 原实现使用的 iOS 17+/16.4+ API 在这里的替代品。接口形状与系统版一致。
@@ -160,7 +163,7 @@ extension View {
     @ViewBuilder
     func containerBackgroundCompat(_ style: some ShapeStyle,
                                    for placement: CompatContainerBackground) -> some View {
-        #if DSH_SDK16
+        #if DSH_SDK16 || !canImport(WidgetKit)
         self.background(style)
         #else
         if #available(iOS 17.0, watchOS 10.0, *) {
@@ -174,7 +177,7 @@ extension View {
     @ViewBuilder
     func containerBackgroundCompat(for placement: CompatContainerBackground,
                                    @ViewBuilder content: () -> some View) -> some View {
-        #if DSH_SDK16
+        #if DSH_SDK16 || !canImport(WidgetKit)
         self.background(content())
         #else
         if #available(iOS 17.0, watchOS 10.0, *) {
